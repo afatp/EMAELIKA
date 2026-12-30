@@ -1,13 +1,14 @@
 <?php
 require __DIR__.'/includes/app.php';
 require __DIR__.'/includes/rich.php';
+require __DIR__.'/includes/share.php';
 header('Cache-Control: no-store');
 $slug=is_string($_GET['slug'] ?? null) ? $_GET['slug'] : '';
 if ($slug!=='') {
-    $q=db()->prepare("SELECT title,category,content,image,created_at,updated_at FROM ema_posts WHERE slug=? AND status='published' LIMIT 1"); $q->execute([$slug]); $post=$q->fetch();
+    $q=db()->prepare("SELECT title,slug,category,content,image,created_at,updated_at FROM ema_posts WHERE slug=? AND status='published' LIMIT 1"); $q->execute([$slug]); $post=$q->fetch();
     if (!$post) { http_response_code(404); page_start('Tulisan tidak ditemukan'); echo '<h1>Tulisan tidak ditemukan</h1><p class="subtext">Tulisan belum dipublikasikan atau sudah tidak tersedia.</p><a class="btn secondary" href="/tulisan.php">Kembali ke tulisan</a>'; page_end(); exit; }
-    page_start($post['title']);
-    ?><article class="reader"><a class="label" href="/?kategori=<?=rawurlencode($post['category'])?>"><?=e($post['category'])?></a><h1><?=e($post['title'])?></h1><div class="by"><div><a href="/p/selamat-datang-di-gubuk-emaelika-blog.html">Mhalik A Parilele</a><span>Dibuat <?=e(date('d-m-Y',strtotime($post['created_at'])))?> · Diperbarui <?=e(date('d-m-Y',strtotime($post['updated_at'])))?></span></div></div><?php if ($post['image']): ?><img class="article-image" src="<?=e($post['image'])?>" width="800" height="450" alt="Gambar untuk <?=e($post['title'])?>"><?php endif ?><div class="copy <?=document_ops($post['content'])?'rich':''?>"><?=document_html($post['content'])?></div><a class="btn secondary" href="/tulisan.php">Semua tulisan terbaru</a></article><?php
+    page_start($post['title'],false,article_meta($post));
+    ?><article class="reader"><a class="label" href="/?kategori=<?=rawurlencode($post['category'])?>"><?=e($post['category'])?></a><h1><?=e($post['title'])?></h1><div class="by"><div><a href="/p/selamat-datang-di-gubuk-emaelika-blog.html">Mhalik A Parilele</a><span>Dibuat <?=e(date('d-m-Y',strtotime($post['created_at'])))?> · Diperbarui <?=e(date('d-m-Y',strtotime($post['updated_at'])))?></span></div></div><?=share_controls()?><?php if ($post['image']): ?><img class="article-image" src="<?=e($post['image'])?>" width="800" height="450" alt="Gambar untuk <?=e($post['title'])?>"><?php endif ?><div class="copy <?=document_ops($post['content'])?'rich':''?>"><?=document_html($post['content'])?></div><a class="btn secondary" href="/tulisan.php">Semua tulisan terbaru</a></article><?php
 } else {
     $page=page_number(); $q=db()->prepare("SELECT title,category,slug,content,created_at FROM ema_posts WHERE status='published' ORDER BY created_at DESC,id DESC LIMIT 11 OFFSET ?"); $q->bindValue(1,($page-1)*10,PDO::PARAM_INT); $q->execute(); $rows=$q->fetchAll(); $more=count($rows)>10; $rows=array_slice($rows,0,10);
     page_start('Tulisan terbaru');

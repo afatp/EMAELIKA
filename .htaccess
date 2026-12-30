@@ -3,6 +3,7 @@ RewriteEngine On
 RewriteRule ^$ index.php [L]
 RewriteRule ^(index|arsip|tersimpan)\.html$ index.php [L]
 RewriteRule ^aset/indeks\.js$ index.php [L]
+RewriteRule ^(2017|2018|2020)/[0-9]{2}/[a-z0-9-]+\.html$ legacy-share.php [L]
 
 # Keeps .env files, which hold the website's secrets, out of reach of the web.
 <FilesMatch "^\.env">

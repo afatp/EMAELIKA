@@ -50,13 +50,13 @@ function require_admin(): array {
     $_SESSION['last_active'] = time();
     return $admin;
 }
-function page_start(string $title, bool $admin = false): void {
+function page_start(string $title, bool $admin = false, string $head = ''): void {
     header('Content-Type: text/html; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
     header("Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     if ($admin) { header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow'); }
-    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).' · Emaelika</title><link rel="icon" href="/aset/gubuk.svg"><link rel="stylesheet" href="/aset/situs.css"><link rel="stylesheet" href="/aset/panel.css"><link rel="stylesheet" href="/aset/format.css"></head><body><header><div class="frame panel-head"><a class="brand" href="/index.html"><img src="/aset/gubuk.svg" width="48" height="44" alt="">Emaelika</a><div class="panel-nav" aria-label="Navigasi">';
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).' · Emaelika</title>'.$head.'<link rel="icon" href="/aset/gubuk.svg"><link rel="stylesheet" href="/aset/situs.css"><link rel="stylesheet" href="/aset/panel.css"><link rel="stylesheet" href="/aset/format.css"></head><body><header><div class="frame panel-head"><a class="brand" href="/index.html"><img src="/aset/gubuk.svg" width="48" height="44" alt="">Emaelika</a><div class="panel-nav" aria-label="Navigasi">';
     if ($admin && !empty($_SESSION['admin_id'])) {
         echo '<a href="/admin/">Dashboard</a><a href="/admin/posts.php">Tulisan</a><a href="/admin/accounts.php">Pengaturan akun</a><a href="/tulisan.php">Lihat situs</a><form method="post" action="/admin/logout.php">'; token_field(); echo '<button class="link-button">Logout</button></form>';
     } else {
