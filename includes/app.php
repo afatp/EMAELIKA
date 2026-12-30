@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+date_default_timezone_set('Asia/Makassar');
 function db(): PDO {
     static $pdo;
     if (!$pdo) {
@@ -11,8 +12,21 @@ function db(): PDO {
             $c[trim($key)] = trim(trim($value), "\"'");
         }
         $pdo = new PDO("mysql:host={$c['DB_HOST']};dbname={$c['DB_NAME']};charset=utf8mb4", $c['DB_USER'], $c['DB_PASSWORD'], [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES=>false, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+        $pdo->exec("SET time_zone = '+08:00'");
     }
     return $pdo;
+}
+
+function writing_time(string $input): ?string {
+    if ($input === '') return null;
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $input);
+    if (!$date || $date->format('Y-m-d\TH:i') !== $input || (int)$date->format('Y') < 1000) {
+        throw new InvalidArgumentException('Tanggal atau jam penulisan tidak valid.');
+    }
+    if ($date > new DateTimeImmutable()) {
+        throw new InvalidArgumentException('Tanggal penulisan tidak boleh melewati waktu sekarang (WITA).');
+    }
+    return $date->format('Y-m-d H:i:s');
 }
 set_exception_handler(function(Throwable $e) {
     error_log((string)$e);

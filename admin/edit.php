@@ -6,9 +6,18 @@ require dirname(__DIR__).'/includes/categories.php';
 $id=filter_var($_GET['id'] ?? 0,FILTER_VALIDATE_INT) ?: 0;
 $post=['title'=>'','slug'=>'','content'=>'','image'=>null,'category'=>'Umum','status'=>'draft'];
 if ($id) { $q=db()->prepare('SELECT * FROM ema_posts WHERE id=?'); $q->execute([$id]); $post=$q->fetch(); if (!$post) { http_response_code(404); exit('Tulisan tidak ditemukan.'); } }
+$writtenInput = isset($post['written_at']) ? date('Y-m-d\TH:i', strtotime($post['written_at'])) : '';
 $errors=[];
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     verify_csrf();
+    if (isset($_POST['written_at']) && is_string($_POST['written_at'])) {
+        $writtenInput = trim($_POST['written_at']);
+    }
+    try {
+        $writtenAt = writing_time($writtenInput);
+    } catch (InvalidArgumentException $ex) {
+        $errors[] = $ex->getMessage();
+    }
     foreach (['title','slug','content','status','category'] as $key) $post[$key]=trim(is_string($_POST[$key] ?? null) ? $_POST[$key] : '');
     if ($post['slug']==='') $post['slug']=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($post['title'])),'-');
     if ($post['title']==='' || mb_strlen($post['title'])>200) $errors[]='Judul wajib diisi, maksimal 200 karakter.';
@@ -40,8 +49,14 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         }
         if (!$errors) {
             try {
-                if ($id) { $q=db()->prepare('UPDATE ema_posts SET title=?,slug=?,content=?,image=?,status=?,category=? WHERE id=?'); $q->execute([$post['title'],$post['slug'],$post['content'],$image,$post['status'],$post['category'],$id]); }
-                else { $q=db()->prepare('INSERT INTO ema_posts(title,slug,content,image,status,category) VALUES(?,?,?,?,?,?)'); $q->execute([$post['title'],$post['slug'],$post['content'],$image,$post['status'],$post['category']]); }
+                $values = [$post['title'],$post['slug'],$post['content'],$image,$post['status'],$post['category'],$writtenAt];
+                if ($id) {
+                    $q=db()->prepare('UPDATE ema_posts SET title=?,slug=?,content=?,image=?,status=?,category=?,written_at=? WHERE id=?');
+                    $values[]=$id;
+                } else {
+                    $q=db()->prepare('INSERT INTO ema_posts(title,slug,content,image,status,category,written_at) VALUES(?,?,?,?,?,?,?)');
+                }
+                $q->execute($values);
                 redirect('/admin/posts.php?saved='.$post['status']);
             } catch (PDOException $ex) {
                 if ($newFile) unlink($newFile);
@@ -60,6 +75,11 @@ page_start($id?'Edit tulisan':'Buat tulisan',true);
 <div class="field"><label for="slug">Slug</label><input id="slug" name="slug" maxlength="200" value="<?=e($post['slug'])?>" pattern="[a-z0-9]+(-[a-z0-9]+)*"><small>Kosongkan untuk membuat dari judul. Mengubah slug akan mengubah alamat tulisan.</small></div>
 <link rel="stylesheet" href="/aset/quill/quill.snow.css">
 <link rel="stylesheet" href="/aset/editor.css">
+<div class="field">
+  <label for="written_at">Tanggal dan waktu penulisan (WITA)</label>
+  <input type="datetime-local" id="written_at" name="written_at" step="60" value="<?=e($writtenInput)?>" aria-describedby="date-help">
+  <small id="date-help">Isi sesuai waktu tulisan dibuat agar masuk ke tahun dan urutan yang tepat. Jika kosong, situs memakai <?=isset($post['created_at']) ? 'tanggal tersimpan, '.e(date('d-m-Y H:i',strtotime($post['created_at']))).' WITA' : 'waktu unggah pertama'?>.</small>
+</div>
 <section class="writer">
   <div class="writer-top"><strong id="caption">Isi tulisan</strong><button class="btn secondary" type="button" id="preview" hidden>Pratinjau</button></div>
   <div id="paper" hidden></div>

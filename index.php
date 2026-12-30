@@ -6,9 +6,9 @@ header('Cache-Control: no-store');
 $view = basename(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH));
 $months = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 $posts = $years = [];
-$rows = db()->query("SELECT title,slug,category,content,image,created_at FROM ema_posts WHERE status='published' ORDER BY created_at DESC,id DESC");
+$rows = db()->query("SELECT title,slug,category,content,image,COALESCE(written_at,created_at) AS article_date FROM ema_posts WHERE status='published' ORDER BY article_date DESC,id DESC");
 foreach ($rows as $r) {
-    $stamp = strtotime($r['created_at']);
+    $stamp = strtotime($r['article_date']);
     $date = date('j',$stamp).' '.$months[(int)date('n',$stamp)].date(' Y',$stamp);
     $years[date('Y',$stamp)][] = count($posts);
     $posts[] = ['title'=>$r['title'],'slug'=>$r['slug'],'cat'=>$r['category'],'date'=>$date,
