@@ -84,3 +84,8 @@
     }
   });
 })();
+
+const publication = document.querySelector('#status');
+publication.addEventListener('change', () => {
+  document.querySelector('#save-post').textContent = publication.value === 'published' ? 'Simpan dan terbitkan' : 'Simpan draf';
+});
