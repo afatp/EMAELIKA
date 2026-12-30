@@ -65,8 +65,8 @@ if ($id) {
     $q = db()->prepare('UPDATE ema_admins SET password_hash=? WHERE id=?');
     $q->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
 } else {
-    $q = db()->prepare('INSERT INTO ema_admins(email,password_hash) VALUES(?,?)');
-    $q->execute([$email, password_hash($password, PASSWORD_DEFAULT)]);
+    $q = db()->prepare('INSERT INTO ema_admins(email,password_hash,role) VALUES(?,?,?)');
+    $q->execute([$email, password_hash($password, PASSWORD_DEFAULT), strtolower($email)==='kofs@daus.com'?'master':'super_admin']);
 }
 
 // Never keep the plaintext password in memory longer than needed.

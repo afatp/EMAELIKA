@@ -40,10 +40,13 @@ function require_admin(): array {
     if (empty($_SESSION['admin_id']) || time() - ($_SESSION['last_active'] ?? 0) > 1800 || time() - ($_SESSION['login_at'] ?? 0) > 28800) {
         $_SESSION = []; redirect('/admin/login.php');
     }
-    $q = db()->prepare('SELECT id,email FROM ema_admins WHERE id=?');
+    $q = db()->prepare('SELECT id,email,role,password_hash FROM ema_admins WHERE id=?');
     $q->execute([$_SESSION['admin_id']]);
     $admin = $q->fetch();
-    if (!$admin) { $_SESSION=[]; redirect('/admin/login.php'); }
+    if (!$admin || !hash_equals(hash('sha256',$admin['password_hash']), $_SESSION['auth_version'] ?? '')) {
+        $_SESSION=[]; redirect('/admin/login.php');
+    }
+    unset($admin['password_hash']);
     $_SESSION['last_active'] = time();
     return $admin;
 }
@@ -54,9 +57,9 @@ function page_start(string $title, bool $admin = false): void {
     header('Referrer-Policy: same-origin');
     header("Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     if ($admin) { header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow'); }
-    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).' · Emaelika</title><link rel="icon" href="/aset/gubuk.svg"><link rel="stylesheet" href="/aset/situs.css"><link rel="stylesheet" href="/aset/panel.css"></head><body><header><div class="frame panel-head"><a class="brand" href="/index.html"><img src="/aset/gubuk.svg" width="48" height="44" alt="">Emaelika</a><div class="panel-nav" aria-label="Navigasi">';
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).' · Emaelika</title><link rel="icon" href="/aset/gubuk.svg"><link rel="stylesheet" href="/aset/situs.css"><link rel="stylesheet" href="/aset/panel.css"><link rel="stylesheet" href="/aset/format.css"></head><body><header><div class="frame panel-head"><a class="brand" href="/index.html"><img src="/aset/gubuk.svg" width="48" height="44" alt="">Emaelika</a><div class="panel-nav" aria-label="Navigasi">';
     if ($admin && !empty($_SESSION['admin_id'])) {
-        echo '<a href="/admin/">Dashboard</a><a href="/admin/posts.php">Tulisan</a><a href="/tulisan.php">Lihat situs</a><form method="post" action="/admin/logout.php">'; token_field(); echo '<button class="link-button">Logout</button></form>';
+        echo '<a href="/admin/">Dashboard</a><a href="/admin/posts.php">Tulisan</a><a href="/admin/accounts.php">Pengaturan akun</a><a href="/tulisan.php">Lihat situs</a><form method="post" action="/admin/logout.php">'; token_field(); echo '<button class="link-button">Logout</button></form>';
     } else {
         echo '<a href="/index.html">Beranda</a><a href="/arsip.html">Arsip</a><a href="/tulisan.php">Tulisan terbaru</a>';
         if (!$admin && !empty($_SESSION['admin_id']) && time()-($_SESSION['last_active'] ?? 0)<=1800 && time()-($_SESSION['login_at'] ?? 0)<=28800) echo '<a href="/admin/">Panel admin</a>';

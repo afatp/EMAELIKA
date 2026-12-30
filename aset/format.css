@@ -1,0 +1,11 @@
+.public-main .copy.rich p{margin:0}
+.copy.rich .ql-size-small{font-size:.75em}
+.copy.rich .ql-size-large{font-size:1.5em}
+.copy.rich .ql-size-huge{font-size:2.5em}
+.copy.rich ul,.copy.rich ol{padding-inline-start:1.6em}
+.copy.rich ul{list-style:disc}
+.copy.rich ol{list-style:decimal}
+.copy.rich blockquote{border-left:4px solid var(--green);padding-left:1em;margin:.6em 0}
+.copy.rich a{text-decoration:underline;color:var(--green)}
+.copy.rich h2{font-size:1.5em}
+.copy.rich h3{font-size:1.17em}

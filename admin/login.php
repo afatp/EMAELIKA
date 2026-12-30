@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $valid = password_verify($password, $user['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi');
         if ($user && $valid && strlen($password)<=72 && filter_var($email,FILTER_VALIDATE_EMAIL)) {
             session_regenerate_id(true);
-            $_SESSION = ['admin_id'=>(int)$user['id'],'login_at'=>$now,'last_active'=>$now,'csrf'=>bin2hex(random_bytes(32))];
+            $_SESSION = ['admin_id'=>(int)$user['id'],'auth_version'=>hash('sha256',$user['password_hash']),'login_at'=>$now,'last_active'=>$now,'csrf'=>bin2hex(random_bytes(32))];
             redirect('/admin/');
         }
         $error='Email atau kata sandi tidak sesuai.';

@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__).'/includes/app.php';
+require dirname(__DIR__).'/includes/rich.php';
 require_admin();
 $id=filter_var($_GET['id'] ?? 0,FILTER_VALIDATE_INT) ?: 0;
 $post=['title'=>'','slug'=>'','content'=>'','image'=>null,'status'=>'draft'];
@@ -11,7 +12,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if ($post['slug']==='') $post['slug']=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($post['title'])),'-');
     if ($post['title']==='' || mb_strlen($post['title'])>200) $errors[]='Judul wajib diisi, maksimal 200 karakter.';
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$post['slug']) || strlen($post['slug'])>200) $errors[]='Slug harus berisi huruf kecil, angka, dan tanda hubung; maksimal 200 karakter.';
-    if ($post['content']==='' || strlen($post['content'])>1000000) $errors[]='Isi wajib diisi, maksimal 1 MB teks.';
+    if (str_starts_with($post['content'], RICH_PREFIX) && !document_ops($post['content']))
+        $errors[]='Format dokumen tidak valid. Kurangi pemformatan lalu coba lagi.';
+    if (trim(document_text($post['content']))==='' || strlen($post['content'])>1000000) $errors[]='Isi wajib diisi, maksimal 1 MB termasuk format.';
     if (!in_array($post['status'],['draft','published'],true)) $errors[]='Status publikasi tidak valid.';
     $q=db()->prepare('SELECT id FROM ema_posts WHERE slug=? AND id<>? LIMIT 1'); $q->execute([$post['slug'],$id]); if ($q->fetch()) $errors[]='Slug sudah digunakan. Pilih slug lain.';
     $image=$post['image'];
@@ -52,7 +55,21 @@ page_start($id?'Edit tulisan':'Buat tulisan',true);
 <form class="form-panel" method="post" enctype="multipart/form-data"><?php token_field(); ?>
 <div class="field"><label for="title">Judul</label><input id="title" name="title" maxlength="200" value="<?=e($post['title'])?>" required></div>
 <div class="field"><label for="slug">Slug</label><input id="slug" name="slug" maxlength="200" value="<?=e($post['slug'])?>" pattern="[a-z0-9]+(-[a-z0-9]+)*"><small>Kosongkan untuk membuat dari judul. Mengubah slug akan mengubah alamat tulisan.</small></div>
-<div class="field"><label for="content">Isi tulisan</label><textarea id="content" name="content" required><?=e($post['content'])?></textarea><small>Teks biasa. Baris baru dipertahankan; kode HTML ditampilkan sebagai teks agar aman.</small></div>
+<link rel="stylesheet" href="/aset/quill/quill.snow.css">
+<link rel="stylesheet" href="/aset/editor.css">
+<section class="writer">
+  <div class="writer-top"><strong id="caption">Isi tulisan</strong><button class="btn secondary" type="button" id="preview" hidden>Pratinjau</button></div>
+  <div id="paper" hidden></div>
+  <?php if (document_ops($post['content'])): ?>
+    <input id="content" name="content" type="hidden" value="<?=e($post['content'])?>">
+    <div id="fallback">Editor memerlukan JavaScript. Muat ulang jika editor belum muncul.</div>
+  <?php else: ?>
+    <textarea id="content" name="content" required aria-labelledby="caption"><?=e($post['content'])?></textarea>
+  <?php endif ?>
+  <div class="writer-foot"><span id="count"></span><span>Ctrl+B tebal · Ctrl+I miring · Ctrl+U garis bawah</span></div>
+</section>
+<script defer src="/aset/quill/quill.js"></script>
+<script defer src="/aset/editor.js"></script>
 <div class="field"><label for="image">Gambar (opsional)</label><input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG, atau WebP. Maksimal 2 MB, 6000 × 6000 piksel.</small><?php if ($post['image']): ?><img class="preview-image" src="<?=e($post['image'])?>" alt="Gambar tulisan saat ini" width="640" height="360"><label><input type="checkbox" name="remove_image" value="1">Hapus gambar dari tulisan</label><?php endif ?></div>
 <div class="field"><label for="status">Status publikasi</label><select id="status" name="status"><option value="draft" <?=$post['status']==='draft'?'selected':''?>>Draft — hanya admin</option><option value="published" <?=$post['status']==='published'?'selected':''?>>Published — tampil di halaman publik</option></select></div>
 <div class="actions"><button class="btn">Simpan tulisan</button><a class="btn secondary" href="/admin/posts.php">Batal</a></div></form>

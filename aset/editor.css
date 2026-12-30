@@ -1,0 +1,26 @@
+.writer{margin-bottom:24px;min-width:0}
+.writer [hidden]{display:none!important}
+.writer-top,.writer-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.writer-top{margin-bottom:12px}
+.writer-foot{margin-top:9px;color:var(--dim);font-size:.85rem}
+.writer textarea{width:100%;min-height:340px}
+.writer .ql-toolbar.ql-snow{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:12px 12px 0 0;background:#f4f7f5;position:sticky;top:0;z-index:4}
+.writer .ql-toolbar.ql-snow .ql-formats{margin:0;padding:2px;border-right:1px solid var(--line)}
+.writer .ql-snow button{height:32px;width:32px;font-size:21px;border-radius:5px}
+.writer .ql-snow button:is(:hover,.ql-active){background:#dbece6}
+.writer .ql-snow .ql-picker{height:32px}
+.writer .ql-snow .ql-picker-label{display:flex;align-items:center}
+.writer .ql-snow .ql-picker.ql-size{width:113px}
+.writer .ql-snow .ql-picker.ql-header{width:108px}
+.writer .ql-picker:is(.ql-size,.ql-header) [data-label]::before{content:attr(data-label)!important}
+.writer .ql-container.ql-snow{background:white;color:#223332;border:1px solid var(--line);border-radius:0 0 12px 12px;height:auto}
+.writer .ql-container:focus-within{border-color:var(--green)}
+.writer .ql-editor{min-height:390px;padding:clamp(16px,4vw,42px);font:1.18rem/1.75 var(--serif);overflow:visible}
+.writer .ql-editor.ql-blank:before{left:clamp(16px,4vw,42px)}
+.writer .ql-editor p{margin:0}
+.writer .ql-tooltip{z-index:6;max-width:100%;white-space:normal}
+.writer .ql-snow .ql-tooltip:before{content:"Tautan"}
+.writer .ql-snow .ql-tooltip.ql-editing a.ql-action:after{content:"Simpan"}
+.writer .ql-snow .ql-tooltip a.ql-action:after{content:"Ubah"}
+.writer .ql-snow .ql-tooltip a.ql-remove:before{content:"Hapus"}
+@media(max-width:560px){.writer .ql-snow .ql-color-picker .ql-picker-options{left:auto;right:-22px}.writer .ql-toolbar.ql-snow{position:relative}}
