@@ -1,10 +1,6 @@
 <?php
-function article_meta(array $post): string {
-    $origin = 'https://detailed-lemonchiffon-manatee-57.hostingersite.com';
+function article_image_url(array $post): string {
     $slug = rawurlencode($post['slug']);
-    $url = $origin.'/tulisan.php?slug='.$slug;
-    $description = trim(preg_replace('/\s+/u',' ',document_text($post['content'])));
-    if (mb_strlen($description)>160) $description = mb_substr($description,0,157).'…';
     $image = $post['image'];
     $card = !$image || !preg_match('~^/uploads/[a-f0-9]+\.(jpg|png|webp)$~D',$image) || !is_file(dirname(__DIR__).$image);
     if ($card) {
@@ -12,6 +8,23 @@ function article_meta(array $post): string {
             ? '/thumbnail.php?slug='.$slug.'&v='.strtotime($post['updated_at'])
             : '/aset/emaelika.png';
     }
+    return $image;
+}
+
+function article_cover(array $post): string {
+    $src = article_image_url($post);
+    $generated = str_starts_with($src, '/thumbnail.php');
+    $size = $generated ? ' width="1200" height="630"' : '';
+    $alt = $generated ? '' : 'Gambar untuk '.$post['title'];
+    return '<img class="article-cover" src="'.e($src).'"'.$size.' alt="'.e($alt).'" fetchpriority="high">';
+}
+
+function article_meta(array $post): string {
+    $origin = 'https://emaelika.co';
+    $url = $origin.'/tulisan.php?slug='.rawurlencode($post['slug']);
+    $description = trim(preg_replace('/\s+/u',' ',document_text($post['content'])));
+    if (mb_strlen($description)>160) $description = mb_substr($description,0,157).'…';
+    $image = article_image_url($post);
     $meta = '<link rel="canonical" href="'.e($url).'"><meta name="description" content="'.e($description).'">';
     $tags = ['og:type'=>'article','og:site_name'=>'Gubuk Emaelika','og:locale'=>'id_ID',
         'og:url'=>$url,'og:title'=>$post['title'],'og:description'=>$description,
@@ -25,7 +38,7 @@ function article_meta(array $post): string {
         $attr = str_starts_with($name,'twitter:') ? 'name' : 'property';
         $meta .= '<meta '.$attr.'="'.$name.'" content="'.e($value).'">';
     }
-    return $meta.'<link rel="stylesheet" href="/aset/share.css"><script defer src="/aset/share.js"></script>';
+    return $meta.'<link rel="stylesheet" href="/aset/share.css?v=2"><script defer src="/aset/share.js"></script>';
 }
 
 function share_controls(): string {

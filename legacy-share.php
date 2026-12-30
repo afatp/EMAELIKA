@@ -12,6 +12,6 @@ $q->execute([str_replace('/','-',substr($path,0,-5))]);
 if ($post=$q->fetch()) {
     $html = preg_replace('~<meta name="description"[^>]*>~','',$html);
     $html = str_replace('</head>',article_meta($post).'</head>',$html);
-    $html = str_replace('<div class="copy',share_controls().'<div class="copy',$html);
+    $html = str_replace('<div class="copy',article_cover($post).share_controls().'<div class="copy',$html);
 }
 echo $html;
