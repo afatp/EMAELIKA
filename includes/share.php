@@ -1,14 +1,12 @@
 <?php
 function article_image_url(array $post): string {
     $slug = rawurlencode($post['slug']);
-    $image = $post['image'];
-    $card = !$image || !preg_match('~^/uploads/[a-f0-9]+\.(jpg|png|webp)$~D',$image) || !is_file(dirname(__DIR__).$image);
-    if ($card) {
-        $image = function_exists('imagettftext') && function_exists('imagejpeg')
-            ? '/thumbnail.php?slug='.$slug.'&v='.strtotime($post['updated_at'])
-            : '/aset/emaelika.png';
+    if (function_exists('imagettftext') && function_exists('imagejpeg')) {
+        return '/thumbnail.php?slug='.$slug.'&v=2-'.strtotime($post['updated_at']);
     }
-    return $image;
+    $image = $post['image'] ?? '';
+    return preg_match('~^/uploads/[a-f0-9]+\.(jpg|png|webp)$~D',$image) && is_file(dirname(__DIR__).$image)
+        ? $image : '/aset/emaelika.png';
 }
 
 function article_cover(array $post): string {

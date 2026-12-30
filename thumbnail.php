@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/includes/app.php';
 $slug = is_string($_GET['slug'] ?? null) ? $_GET['slug'] : '';
-$q = db()->prepare("SELECT title,category FROM ema_posts WHERE slug=? AND status='published' LIMIT 1");
+$q = db()->prepare("SELECT title,slug,category,image FROM ema_posts WHERE slug=? AND status='published' LIMIT 1");
 $q->execute([$slug]);
 $post = $q->fetch();
 if (!$post) { http_response_code(404); exit; }
@@ -13,19 +13,37 @@ $cream = imagecolorallocate($canvas,255,253,243);
 $gold = imagecolorallocate($canvas,239,204,141);
 imagefill($canvas,0,0,$green);
 $assets = __DIR__.'/aset/';
-if (function_exists('imagecreatefromwebp')) {
+// Match the homepage: prefer the uploaded image, then the original illustration.
+function uploaded_photo(string $path): GdImage|false {
+    if (!preg_match('~^/uploads/[a-f0-9]+\.(jpg|png|webp)$~D',$path)) return false;
+    $file = __DIR__.$path;
+    if (!is_file($file)) return false;
+    $info = @getimagesize($file);
+    if (!$info || $info[0]>6000 || $info[1]>6000) return false;
+    $loader = match ($info[2]) {
+        IMAGETYPE_JPEG=>'imagecreatefromjpeg',
+        IMAGETYPE_PNG=>'imagecreatefrompng',
+        IMAGETYPE_WEBP=>'imagecreatefromwebp',
+        default=>null
+    };
+    return $loader && function_exists($loader) ? @$loader($file) : false;
+}
+$photo = uploaded_photo($post['image'] ?? '');
+if (!$photo && function_exists('imagecreatefromwebp')) {
     $home = file_get_contents(__DIR__.'/index.html');
     preg_match_all('~<article [^>]*><a href="([^"]+)"~',$home,$links);
     $name = 'teluk';
     foreach (array_slice($links[1],0,6) as $i=>$path) {
-        if (str_replace('/','-',substr($path,0,-5))===$slug) $name=$i;
+        if (str_replace('/','-',substr($path,0,-5))===$post['slug']) $name=$i;
     }
     $photo = imagecreatefromwebp($assets.$name.'.webp');
-    if ($photo) {
-        $w=imagesx($photo); $h=imagesy($photo);
-        $scale=max(480/$w,630/$h);
-        imagecopyresampled($canvas,$photo,720,0,(int)(($w-480/$scale)/2),(int)(($h-630/$scale)/2),480,630,(int)(480/$scale),(int)(630/$scale));
-    }
+}
+if ($photo) {
+    $w=imagesx($photo); $h=imagesy($photo);
+    $scale=max(480/$w,630/$h);
+    $sw=max(1,(int)(480/$scale)); $sh=max(1,(int)(630/$scale));
+    imagecopyresampled($canvas,$photo,720,0,intdiv($w-$sw,2),intdiv($h-$sh,2),480,630,$sw,$sh);
+    unset($photo);
 }
 $font=$assets.'8.ttf';
 imagettftext($canvas,20,0,56,77,$gold,$assets.'3.ttf',mb_strtoupper($post['category']));
