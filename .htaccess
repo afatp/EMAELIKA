@@ -1,0 +1,4 @@
+# Keeps .env files, which hold the website's secrets, out of reach of the web.
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>

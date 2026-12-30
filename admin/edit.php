@@ -1,0 +1,59 @@
+<?php
+require dirname(__DIR__).'/includes/app.php';
+require_admin();
+$id=filter_var($_GET['id'] ?? 0,FILTER_VALIDATE_INT) ?: 0;
+$post=['title'=>'','slug'=>'','content'=>'','image'=>null,'status'=>'draft'];
+if ($id) { $q=db()->prepare('SELECT * FROM ema_posts WHERE id=?'); $q->execute([$id]); $post=$q->fetch(); if (!$post) { http_response_code(404); exit('Tulisan tidak ditemukan.'); } }
+$errors=[];
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    verify_csrf();
+    foreach (['title','slug','content','status'] as $key) $post[$key]=trim(is_string($_POST[$key] ?? null) ? $_POST[$key] : '');
+    if ($post['slug']==='') $post['slug']=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($post['title'])),'-');
+    if ($post['title']==='' || mb_strlen($post['title'])>200) $errors[]='Judul wajib diisi, maksimal 200 karakter.';
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$post['slug']) || strlen($post['slug'])>200) $errors[]='Slug harus berisi huruf kecil, angka, dan tanda hubung; maksimal 200 karakter.';
+    if ($post['content']==='' || strlen($post['content'])>1000000) $errors[]='Isi wajib diisi, maksimal 1 MB teks.';
+    if (!in_array($post['status'],['draft','published'],true)) $errors[]='Status publikasi tidak valid.';
+    $q=db()->prepare('SELECT id FROM ema_posts WHERE slug=? AND id<>? LIMIT 1'); $q->execute([$post['slug'],$id]); if ($q->fetch()) $errors[]='Slug sudah digunakan. Pilih slug lain.';
+    $image=$post['image'];
+    if (!empty($_POST['remove_image'])) $image=null;
+    $upload=$_FILES['image'] ?? null; $extension=null;
+    if ($upload && $upload['error']!==UPLOAD_ERR_NO_FILE) {
+        if ($upload['error']!==UPLOAD_ERR_OK || $upload['size']>2097152 || !is_uploaded_file($upload['tmp_name'])) $errors[]='Gambar gagal diunggah. Batas ukuran 2 MB.';
+        else {
+            $mime=(new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
+            $extension=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime] ?? null;
+            $size=@getimagesize($upload['tmp_name']);
+            if (!$extension || !$size || $size[0]>6000 || $size[1]>6000) $errors[]='Gunakan gambar JPG, PNG, atau WebP dengan dimensi maksimal 6000 × 6000.';
+        }
+    }
+    if (!$errors) {
+        $newFile=null;
+        if ($extension) {
+            $image='/uploads/'.bin2hex(random_bytes(20)).'.'.$extension;
+            $newFile=dirname(__DIR__).$image;
+            if (!move_uploaded_file($upload['tmp_name'],$newFile)) { $errors[]='Gambar tidak dapat disimpan. Coba lagi.'; }
+        }
+        if (!$errors) {
+            try {
+                if ($id) { $q=db()->prepare('UPDATE ema_posts SET title=?,slug=?,content=?,image=?,status=? WHERE id=?'); $q->execute([$post['title'],$post['slug'],$post['content'],$image,$post['status'],$id]); }
+                else { $q=db()->prepare('INSERT INTO ema_posts(title,slug,content,image,status) VALUES(?,?,?,?,?)'); $q->execute([$post['title'],$post['slug'],$post['content'],$image,$post['status']]); }
+                redirect('/admin/posts.php?saved=1');
+            } catch (PDOException $ex) {
+                if ($newFile) unlink($newFile);
+                if ($ex->getCode()==='23000') $errors[]='Slug sudah digunakan. Pilih slug lain.'; else throw $ex;
+            }
+        }
+    }
+}
+page_start($id?'Edit tulisan':'Buat tulisan',true);
+?>
+<div class="page-heading"><div><p class="eyebrow">Ruang menulis</p><h1><?=$id?'Edit tulisan':'Buat tulisan baru'?></h1></div><a class="btn secondary" href="/admin/posts.php">Kembali ke daftar</a></div>
+<?php if ($errors): ?><div class="notice error" role="alert"><?php foreach ($errors as $error): ?><p><?=e($error)?></p><?php endforeach ?></div><?php endif ?>
+<form class="form-panel" method="post" enctype="multipart/form-data"><?php token_field(); ?>
+<div class="field"><label for="title">Judul</label><input id="title" name="title" maxlength="200" value="<?=e($post['title'])?>" required></div>
+<div class="field"><label for="slug">Slug</label><input id="slug" name="slug" maxlength="200" value="<?=e($post['slug'])?>" pattern="[a-z0-9]+(-[a-z0-9]+)*"><small>Kosongkan untuk membuat dari judul. Mengubah slug akan mengubah alamat tulisan.</small></div>
+<div class="field"><label for="content">Isi tulisan</label><textarea id="content" name="content" required><?=e($post['content'])?></textarea><small>Teks biasa. Baris baru dipertahankan; kode HTML ditampilkan sebagai teks agar aman.</small></div>
+<div class="field"><label for="image">Gambar (opsional)</label><input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG, atau WebP. Maksimal 2 MB, 6000 × 6000 piksel.</small><?php if ($post['image']): ?><img class="preview-image" src="<?=e($post['image'])?>" alt="Gambar tulisan saat ini" width="640" height="360"><label><input type="checkbox" name="remove_image" value="1">Hapus gambar dari tulisan</label><?php endif ?></div>
+<div class="field"><label for="status">Status publikasi</label><select id="status" name="status"><option value="draft" <?=$post['status']==='draft'?'selected':''?>>Draft — hanya admin</option><option value="published" <?=$post['status']==='published'?'selected':''?>>Published — tampil di halaman publik</option></select></div>
+<div class="actions"><button class="btn">Simpan tulisan</button><a class="btn secondary" href="/admin/posts.php">Batal</a></div></form>
+<?php page_end(); ?>
