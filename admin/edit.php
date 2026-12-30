@@ -77,8 +77,7 @@ page_start($id?'Edit tulisan':'Buat tulisan',true);
 <link rel="stylesheet" href="/aset/editor.css">
 <div class="field">
   <label for="written_at">Tanggal dan waktu penulisan (WITA)</label>
-  <input type="datetime-local" id="written_at" name="written_at" step="60" value="<?=e($writtenInput)?>" aria-describedby="date-help">
-  <small id="date-help">Isi sesuai waktu tulisan dibuat agar masuk ke tahun dan urutan yang tepat. Jika kosong, situs memakai <?=isset($post['created_at']) ? 'tanggal tersimpan, '.e(date('d-m-Y H:i',strtotime($post['created_at']))).' WITA' : 'waktu unggah pertama'?>.</small>
+  <input type="datetime-local" id="written_at" name="written_at" step="60" value="<?=e($writtenInput)?>">
 </div>
 <section class="writer">
   <div class="writer-top"><strong id="caption">Isi tulisan</strong><button class="btn secondary" type="button" id="preview" hidden>Pratinjau</button></div>
